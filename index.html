@@ -418,6 +418,8 @@
       // ==========================================
       // 1. 確率・定数定義
       // ==========================================
+      const PUBLIC_URL = 'https://otoshidama-2027-peach.vercel.app/';
+
       const PLACE_NAMES = [
         '一の位', '十の位', '百の位', '千の位',
         '万の位', '十万の位', '百万の位', '千万の位', '億の位'
@@ -466,7 +468,6 @@
               this.ctx.resume().catch(() => {});
             }
             if (!this.noiseBuffer) {
-              // 短いホワイトノイズバッファを生成（ガラガラ音・拍子木用）
               const sampleRate = this.ctx.sampleRate;
               const length = Math.floor(sampleRate * 0.2);
               const buffer = this.ctx.createBuffer(1, length, sampleRate);
@@ -506,20 +507,17 @@
           } catch {}
         },
 
-        // ガラポン・おみくじ風の「ガラガラ…カラカラ…」音
         playGaragara(pos) {
           try {
             const ctx = this.ensure();
             if (!ctx || !this.noiseBuffer) return;
             const t = ctx.currentTime;
 
-            // 1. 木製の球が筒に当たるノイズ（バンドパスフィルタ）
             const noise = ctx.createBufferSource();
             noise.buffer = this.noiseBuffer;
 
             const filter = ctx.createBiquadFilter();
             filter.type = 'bandpass';
-            // 少しランダムに揺らして自然なガラガラ感を演出
             filter.frequency.setValueAtTime(750 + Math.random() * 350 + pos * 40, t);
             filter.Q.setValueAtTime(4.5, t);
 
@@ -533,24 +531,20 @@
             noise.start(t);
             noise.stop(t + 0.055);
 
-            // 2. 短い木製の「カラッ」というピッチ音
             const base = 360 + Math.random() * 140 + pos * 25;
             this.tone(base, base * 0.65, 0.032, 'triangle', 0.11, 0);
           } catch {}
         },
 
-        // 確定音：拍子木（カッ！）＋ 小太鼓（ポンッ！）
         playLock(pos) {
           try {
             const ctx = this.ensure();
             if (!ctx || !this.noiseBuffer) return;
             const t = ctx.currentTime;
 
-            // 小太鼓（ポンッ！）
             const shift = Math.pow(1.06, Math.min(pos, 6));
             this.tone(175 * shift, 78 * shift, 0.19, 'sine', 0.28, 0);
 
-            // 拍子木（カッ！）
             const noise = ctx.createBufferSource();
             noise.buffer = this.noiseBuffer;
             const filter = ctx.createBiquadFilter();
@@ -568,49 +562,41 @@
             noise.start(t);
             noise.stop(t + 0.06);
 
-            // 木の鋭い響き
             this.tone(1850, 920, 0.045, 'square', 0.06, 0);
           } catch {}
         },
 
-        // 鼓動音（和太鼓の低い「ドクン…」）
         playHeartbeat(pos) {
           const vol = Math.min(0.32, 0.2 + pos * 0.02);
           this.tone(92, 42, 0.16, 'sine', vol, 0);
           this.tone(82, 36, 0.18, 'sine', vol, 0.22);
         },
 
-        // 昇格成功：和風のヨナ抜き音階（レ・ミ・ソ・ラ・ド）＋ 鈴の音
         playAdvance(pos) {
           const scale = pos >= 4
-            ? [587.33, 659.25, 783.99, 880.0, 1046.5] // D E G A C
+            ? [587.33, 659.25, 783.99, 880.0, 1046.5]
             : [587.33, 659.25, 783.99, 880.0];
           scale.forEach((f, i) => {
             this.tone(f, null, 0.34, 'triangle', 0.13, i * 0.055);
           });
-          // 鈴のチリン音
           this.tone(2489, 2400, 0.45, 'sine', 0.07, 0.08);
           this.tone(3136, 3050, 0.4, 'sine', 0.05, 0.12);
         },
 
-        // ファンファーレ（万の位以上：華やかな和風）
         playFanfare(isGrand) {
           const notes = isGrand
-            ? [587.33, 659.25, 783.99, 880.0, 1174.66, 1318.51] // D5 E5 G5 A5 D6 E6
+            ? [587.33, 659.25, 783.99, 880.0, 1174.66, 1318.51]
             : [587.33, 783.99, 880.0, 1174.66];
           notes.forEach((f, i) => {
             this.tone(f, null, 0.85, isGrand ? 'sawtooth' : 'triangle', isGrand ? 0.09 : 0.13, i * 0.075);
           });
-          // 締めの拍子木＋鈴
           this.tone(2637, 2550, 0.6, 'sine', 0.08, 0.35);
         },
 
-        // 低額・終了時のコミカルな和風音
         playFail() {
-          // 拍子木の控えめな「カン…」からの下降音
-          this.tone(392.0, 329.63, 0.2, 'triangle', 0.12, 0);   // ソ→ミ
-          this.tone(329.63, 261.63, 0.3, 'triangle', 0.12, 0.2); // ミ→ド
-          this.tone(220.0, 164.81, 0.4, 'sine', 0.11, 0.42);     // ラ→低いミ
+          this.tone(392.0, 329.63, 0.2, 'triangle', 0.12, 0);
+          this.tone(329.63, 261.63, 0.3, 'triangle', 0.12, 0.2);
+          this.tone(220.0, 164.81, 0.4, 'sine', 0.11, 0.42);
         }
       };
 
@@ -715,7 +701,7 @@
 
       const state = {
         busy: false,
-        currentPos: 2, // 確定済みの最上位インデックス（2=百の位）
+        currentPos: 2,
         digitsMap: new Map([[0, 0], [1, 0]]),
         currentAmount: 0,
         currentRank: RANKS[RANKS.length - 1],
@@ -827,15 +813,31 @@
         }
       }
 
+      function isMobileDevice() {
+        return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      }
+
       function getShareText() {
         return `【お年玉ドリーム 2027】\n今年のお年玉は… ¥${state.currentAmount.toLocaleString()} でした！\n称号：「${state.currentRank.title}」\n#お年玉ドリーム2027 #運試し`;
       }
 
       function updateShareLinks() {
         try {
-          const encoded = encodeURIComponent(getShareText());
-          el.shareXBtn.href = `https://twitter.com/intent/tweet?text=${encoded}`;
-          el.shareLineBtn.href = `https://social-plugins.line.me/lineit/share?text=${encoded}`;
+          const text = getShareText();
+          const fullText = `${text}\n${PUBLIC_URL}`;
+
+          // X：text と url を別々に渡してURL＋カードを確実に表示
+          const xParams = new URLSearchParams({
+            text: text,
+            url: PUBLIC_URL
+          });
+          el.shareXBtn.href = `https://twitter.com/intent/tweet?${xParams.toString()}`;
+
+          // LINE：スマホはLINEアプリ起動スキームを優先、PC等はWeb共有URL
+          const encodedFull = encodeURIComponent(fullText);
+          el.shareLineBtn.href = isMobileDevice()
+            ? `line://msg/text/${encodedFull}`
+            : `https://social-plugins.line.me/lineit/share?text=${encodedFull}`;
         } catch {}
       }
 
@@ -847,7 +849,6 @@
         state.busy = true;
         sound.ensure();
 
-        // 状態リセット
         state.currentPos = 2;
         state.digitsMap = new Map([[0, 0], [1, 0]]);
         applyTierBackground(2);
@@ -868,13 +869,11 @@
         el.statusBanner.classList.remove('heartbeat');
         el.tensionWrap.style.opacity = '0';
 
-        // 百の位をガラガラ回転させて決定（1〜9）
         const finalDigit = randInt(1, 9);
         const spinSteps = 14;
         for (let s = 0; s < spinSteps; s++) {
           renderDigitBoxes(3, 2, String(randInt(1, 9)));
           sound.playGaragara(2);
-          // 後半にかけて少しゆっくりになりドキドキ感を演出
           const delay = s < 8 ? 55 : 55 + (s - 7) * 28;
           await sleep(delay);
         }
@@ -889,7 +888,6 @@
         prepareNextStep();
       }
 
-      // 次の位への挑戦ボタンを表示して待機
       function prepareNextStep() {
         const nextPos = state.currentPos + 1;
         const chance = ADVANCE_CHANCE[state.currentPos];
@@ -910,7 +908,6 @@
         state.busy = false;
       }
 
-      // ユーザーが「〇〇の位に挑戦！」を押したときの処理
       async function challengeNextPlace() {
         if (state.busy) return;
         state.busy = true;
@@ -924,7 +921,6 @@
         const chance = ADVANCE_CHANCE[fromPos] || 0;
         const success = Math.random() < chance;
 
-        // 緊張ゲージ & 鼓動演出
         el.statusBanner.textContent = `${PLACE_NAMES[nextPos]}へ昇格なるか…！？`;
         el.statusBanner.classList.add('heartbeat');
         el.tensionWrap.style.opacity = '1';
@@ -940,7 +936,6 @@
         el.statusBanner.classList.remove('heartbeat');
 
         if (!success) {
-          // チャレンジ終了 → 結果発表へ
           el.tensionWrap.style.opacity = '0';
           el.statusBanner.textContent = 'ここでストップ！金額確定！！';
           sound.playFail();
@@ -950,7 +945,6 @@
           return;
         }
 
-        // 昇格成功！
         el.tensionWrap.style.opacity = '0';
         el.nextBtn.classList.add('hidden');
         applyTierBackground(nextPos);
@@ -959,7 +953,6 @@
         fx.burst(nextPos >= 4 ? 55 : 30, nextPos >= 4 ? 'gold' : 'sakura');
         el.statusBanner.textContent = `🎉 突破！${PLACE_NAMES[nextPos]}をガラガラ抽選中…`;
 
-        // 次の位のスロット回転（後半にかけて減速）
         const finalDigit = randInt(1, 9);
         const spinSteps = Math.min(18, 13 + (nextPos - 3) * 2);
         for (let s = 0; s < spinSteps; s++) {
@@ -1016,7 +1009,6 @@
         el.resultRank.textContent = `称号：${rank.title}`;
         el.resultComment.textContent = rank.comment;
 
-        // シェアリンク（aタグのhref）を最新結果で更新
         updateShareLinks();
 
         if (amount >= 100000) {
@@ -1034,9 +1026,8 @@
         state.busy = false;
       }
 
-      // 確実なコピー処理（execCommandフォールバック付き）
       async function copyResultText() {
-        const text = getShareText();
+        const text = `${getShareText()}\n${PUBLIC_URL}`;
         try {
           if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             await navigator.clipboard.writeText(text);
@@ -1075,6 +1066,13 @@
       });
 
       el.copyBtn.addEventListener('click', copyResultText);
+
+      // 初期表示
+      renderBest();
+    })();
+  </script>
+</body>
+</html>
 
       // 初期表示
       renderBest();
