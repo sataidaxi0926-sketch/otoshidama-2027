@@ -2,782 +2,1082 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>お年玉ドリーム 2027</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --bg-1: #2b070c;
-      --bg-2: #5d0e1a;
-      --gold: #ffd56b;
-      --gold-deep: #d49a1a;
-      --cream: #fff7e4;
-      --ink: #24090d;
-      --line: #06c755;
-      --x-bg: #111315;
+      --bg-base: #fdf6e9;
+      --red-main: #c81d25;
+      --gold-main: #d4af37;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
     body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(200, 29, 37, 0.09) 0%, transparent 45%);
+      color: #2b1d1d;
       margin: 0;
       min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-      color: var(--cream);
-      background:
-        radial-gradient(circle at 50% 15%, rgba(255, 213, 107, 0.22), transparent 48%),
-        linear-gradient(160deg, var(--bg-1), var(--bg-2) 60%, #1c0508);
       overflow-x: hidden;
+      transition: background 0.6s ease, color 0.4s ease;
     }
 
-    #fxCanvas {
+    /* 桁数に応じた背景テーマ変化 */
+    body.tier-3 { background: linear-gradient(160deg, #fff3e0 0%, #fde2c4 100%); color: #2b1d1d; }
+    body.tier-4 { background: linear-gradient(160deg, #7a0c12 0%, #b51d24 55%, #5c060a 100%); color: #fff; }
+    body.tier-5 { background: linear-gradient(160deg, #3d0407 0%, #8b1218 45%, #b8860b 100%); color: #fff; }
+    body.tier-6 { background: linear-gradient(160deg, #1a0608 0%, #6b0f14 40%, #d4af37 90%); color: #fff; }
+    body.tier-7 { background: linear-gradient(145deg, #0d0204 0%, #4d070c 30%, #b8860b 75%, #fff3a1 100%); color: #fff; }
+    body.tier-8 { background: linear-gradient(135deg, #090105 0%, #2b0630 30%, #9b111e 65%, #ffd700 100%); color: #fff; }
+
+    .font-mincho { font-family: 'Shippori Mincho', serif; }
+
+    /* エフェクト用キャンバス（絶対にクリックを阻害しない） */
+    #fx-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
+      z-index: 5;
+    }
+
+    /* UIレイヤー */
+    .ui-layer {
+      position: relative;
       z-index: 20;
     }
 
-    .app {
+    /* ポチ袋デザイン */
+    .pochibukuro {
       position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 460px;
-      background: rgba(24, 5, 8, 0.86);
-      border: 2px solid rgba(255, 213, 107, 0.55);
-      border-radius: 24px;
-      padding: 20px 18px 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(255, 213, 107, 0.12);
+      width: 200px;
+      height: 248px;
+      background: linear-gradient(145deg, #d9262e, #b0151c);
+      border-radius: 14px;
+      box-shadow: 0 18px 36px rgba(139, 0, 0, 0.25), inset 0 0 0 2px rgba(255, 215, 0, 0.45);
+      overflow: hidden;
+    }
+    .pochibukuro::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: linear-gradient(180deg, #e6323a, #c21820);
+      clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+      border-bottom: 2px solid rgba(255, 215, 0, 0.6);
+      z-index: 2;
+    }
+    .noshi-label {
+      background: #fffaf0;
+      color: #2b1d1d;
+      border: 2px solid #d4af37;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
     }
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .badge {
+    /* 桁スロットボックス */
+    .digit-slot {
+      width: 2.35rem;
+      height: 3.55rem;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink);
-      background: linear-gradient(135deg, var(--gold), #ffeaab);
+      justify-content: center;
+      font-weight: 900;
+      font-size: 2rem;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #2b1d1d;
+      border: 2px solid #d4af37;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      flex-shrink: 0;
+      transition: transform 0.15s ease, background-color 0.25s, color 0.25s;
+    }
+    @media (min-width: 480px) {
+      .digit-slot { width: 2.8rem; height: 4.1rem; font-size: 2.4rem; }
     }
 
-    .sound-btn {
-      border: 1px solid rgba(255, 213, 107, 0.5);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--cream);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
+    /* 桁数に応じた自動縮小 */
+    .digits-md .digit-slot { width: 1.95rem; height: 3.0rem; font-size: 1.65rem; border-radius: 8px; }
+    .digits-sm .digit-slot { width: 1.6rem; height: 2.55rem; font-size: 1.3rem; border-radius: 7px; }
+    .digits-xs .digit-slot { width: 1.3rem; height: 2.15rem; font-size: 1.05rem; border-radius: 6px; }
+
+    @media (min-width: 480px) {
+      .digits-md .digit-slot { width: 2.4rem; height: 3.6rem; font-size: 2.05rem; }
+      .digits-sm .digit-slot { width: 2.0rem; height: 3.1rem; font-size: 1.65rem; }
+      .digits-xs .digit-slot { width: 1.68rem; height: 2.7rem; font-size: 1.35rem; }
+    }
+
+    .digit-slot.fixed-zero {
+      background: linear-gradient(180deg, #f3ede0 0%, #e5dcc5 100%);
+      border-color: #c9b47a;
+      color: #6b5839;
+    }
+    .digit-slot.rolling {
+      border-color: #c81d25;
+      background: #fff8e7;
+      color: #c81d25;
+      transform: scale(1.06);
+    }
+    .digit-slot.locked {
+      background: linear-gradient(180deg, #fffdf5 0%, #f9ecc6 100%);
+      border-color: #b8860b;
+      color: #1f1414;
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .digit-slot.gold-locked {
+      background: linear-gradient(180deg, #fff4a3 0%, #ffd700 55%, #d4af37 100%);
+      border-color: #ffffff;
+      color: #4a0b0b;
+      box-shadow: 0 0 16px rgba(255, 215, 0, 0.78);
+      animation: popIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(1.32); }
+      65% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    /* 鼓動アニメーション */
+    .heartbeat {
+      animation: beat 0.55s infinite ease-in-out;
+    }
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.07); }
+      45% { transform: scale(0.98); }
+      65% { transform: scale(1.04); }
+    }
+
+    /* 画面シェイク */
+    .shake-sm { animation: shakeSm 0.3s ease-in-out; }
+    .shake-lg { animation: shakeLg 0.4s ease-in-out; }
+    @keyframes shakeSm {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    @keyframes shakeLg {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 3px); }
+      40% { transform: translate(7px, -3px); }
+      60% { transform: translate(-5px, -2px); }
+      80% { transform: translate(5px, 2px); }
+    }
+
+    /* 立体ボタン */
+    .btn-primary {
+      background: linear-gradient(180deg, #e02a32 0%, #b0151c 100%);
+      color: #fff;
+      border: 2px solid #ffd700;
+      box-shadow: 0 6px 0 #7a090e, 0 10px 20px rgba(139, 0, 0, 0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s;
       cursor: pointer;
     }
-
-    h1 {
-      margin: 4px 0 6px;
-      text-align: center;
-      font-size: 26px;
-      letter-spacing: 0.06em;
-      color: var(--gold);
-      text-shadow: 0 2px 12px rgba(255, 213, 107, 0.35);
-    }
-
-    .subtitle {
-      margin: 0 0 14px;
-      text-align: center;
-      font-size: 13px;
-      color: rgba(255, 247, 228, 0.82);
-    }
-
-    .record-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: rgba(255, 213, 107, 0.1);
-      border: 1px solid rgba(255, 213, 107, 0.3);
-      margin-bottom: 16px;
-      font-size: 13px;
-    }
-
-    .record-val {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--gold);
-    }
-
-    .display-panel {
-      position: relative;
-      background: linear-gradient(180deg, #fffaf0, #f5e2ba);
-      color: var(--ink);
-      border-radius: 20px;
-      border: 3px solid var(--gold-deep);
-      padding: 20px 12px;
-      text-align: center;
-      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.18);
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
-
-    .rank-label {
-      font-size: 13px;
-      font-weight: 800;
-      color: #8f1422;
-      margin-bottom: 6px;
-      min-height: 20px;
-    }
-
-    .amount-wrap {
-      display: flex;
-      align-items: baseline;
-      justify-content: center;
-      gap: 4px;
-      min-height: 68px;
-    }
-
-    .amount {
-      font-weight: 900;
-      font-size: 48px;
-      line-height: 1.05;
-      letter-spacing: 0.02em;
-      font-variant-numeric: tabular-nums;
-      transition: transform 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .amount.pop {
-      transform: scale(1.08);
-    }
-
-    .yen {
-      font-size: 22px;
-      font-weight: 800;
-    }
-
-    .digits-row {
-      display: flex;
-      justify-content: center;
-      gap: 4px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
-
-    .digit-chip {
-      min-width: 34px;
-      padding: 4px 6px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      background: rgba(36, 9, 13, 0.08);
-      color: rgba(36, 9, 13, 0.65);
-    }
-
-    .digit-chip.fixed {
-      background: rgba(36, 9, 13, 0.16);
-      color: #4a2d10;
-    }
-
-    .digit-chip.active {
-      background: #9f1324;
-      color: #fff7e4;
-    }
-
-    .status-text {
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--cream);
-      margin-bottom: 12px;
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .primary-btn {
-      width: 100%;
-      border: none;
-      border-radius: 16px;
-      padding: 15px 18px;
-      font-size: 18px;
-      font-weight: 900;
-      cursor: pointer;
-      color: var(--ink);
-      background: linear-gradient(180deg, #ffe699, var(--gold) 55%, var(--gold-deep));
-      box-shadow: 0 6px 0 #8a5d00, 0 12px 24px rgba(0, 0, 0, 0.35);
-      transition: transform 0.08s ease;
-    }
-
-    .primary-btn:active:not(:disabled) {
+    .btn-primary:active:not(:disabled) {
       transform: translateY(4px);
-      box-shadow: 0 2px 0 #8a5d00;
+      box-shadow: 0 2px 0 #7a090e;
     }
-
-    .primary-btn:disabled {
-      opacity: 0.55;
+    .btn-primary:disabled {
+      opacity: 0.65;
       cursor: not-allowed;
     }
 
-    .secondary-btn {
-      width: 100%;
-      border: 1px solid rgba(255, 213, 107, 0.45);
-      border-radius: 14px;
-      padding: 11px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--cream);
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .share-box {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 213, 107, 0.25);
-      display: none;
-    }
-
-    .share-box.show {
-      display: block;
-    }
-
-    .share-title {
-      font-size: 12px;
-      color: rgba(255, 247, 228, 0.78);
-      margin-bottom: 8px;
-      text-align: center;
-    }
-
-    .share-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 8px;
-    }
-
-    .share-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      border-radius: 12px;
-      padding: 11px 10px;
-      font-size: 13px;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .share-x {
-      background: var(--x-bg);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-    }
-
-    .share-line {
-      background: var(--line);
-    }
-
-    .copy-btn {
-      border: 1px solid rgba(255, 213, 107, 0.5);
-      background: rgba(255, 213, 107, 0.16);
-      color: var(--gold);
-      border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 13px;
-      font-weight: 800;
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe566 0%, #d4af37 100%);
+      color: #3d1206;
+      border: 2px solid #fff;
+      box-shadow: 0 6px 0 #9e7e16, 0 10px 20px rgba(0, 0, 0, 0.2);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s;
       cursor: pointer;
     }
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #9e7e16;
+    }
+    .btn-gold:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
 
-    .toast {
+    .result-card {
+      background: rgba(255, 252, 245, 0.96);
+      color: #2b1d1d;
+      border: 3px solid #d4af37;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+      position: relative;
+      z-index: 30;
+    }
+
+    /* LINEブランドカラー */
+    .btn-line {
+      background-color: #06C755;
+      color: #ffffff;
+    }
+
+    /* トースト通知 */
+    #toast {
       position: fixed;
-      left: 50%;
       bottom: 24px;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(18, 18, 22, 0.94);
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(30, 20, 20, 0.94);
       color: #fff;
-      border: 1px solid rgba(255, 213, 107, 0.5);
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 13px;
+      padding: 10px 22px;
+      border-radius: 9999px;
+      font-size: 0.9rem;
       font-weight: 700;
+      z-index: 100;
       opacity: 0;
+      transition: transform 0.28s ease, opacity 0.28s ease;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 50;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
     }
-
-    .toast.show {
-      opacity: 1;
+    #toast.show {
       transform: translateX(-50%) translateY(0);
+      opacity: 1;
     }
   </style>
 </head>
-<body>
-  <canvas id="fxCanvas"></canvas>
+<body class="flex flex-col items-center justify-between min-h-[100dvh] px-4 py-4">
+  <!-- 演出用キャンバス（pointer-events: none でクリック阻害を防止） -->
+  <canvas id="fx-canvas"></canvas>
 
-  <main class="app">
-    <div class="topbar">
-      <span class="badge">2027 運試し</span>
-      <button id="soundToggle" class="sound-btn" type="button">🔊 音あり</button>
+  <!-- ヘッダー -->
+  <header class="ui-layer w-full max-w-md flex items-center justify-between">
+    <div>
+      <p class="text-xs font-bold tracking-widest opacity-80">2027年 元旦 運試し</p>
+      <h1 class="font-mincho text-2xl sm:text-3xl font-extrabold tracking-tight">
+        お年玉ドリーム <span class="text-amber-500">2027</span>
+      </h1>
+    </div>
+    <button
+      id="mute-btn"
+      type="button"
+      aria-label="サウンド切り替え"
+      class="w-11 h-11 rounded-full bg-white/90 text-[#2b1d1d] border-2 border-amber-400 shadow flex items-center justify-center text-xl active:scale-95 transition cursor-pointer"
+    >
+      🔊
+    </button>
+  </header>
+
+  <!-- メインステージ -->
+  <main id="stage" class="ui-layer w-full max-w-md flex-1 flex flex-col items-center justify-center gap-4 my-3">
+    <!-- 最高記録バー（最高記録のみ表示） -->
+    <div class="w-full max-w-[260px] rounded-xl bg-white/90 text-[#2b1d1d] border-2 border-amber-300/90 py-2 px-4 shadow-sm flex items-center justify-between">
+      <span class="text-xs font-bold text-amber-800 tracking-wider">🏆 最高記録</span>
+      <span id="stat-best" class="text-sm sm:text-base font-black text-[#c81d25] truncate">¥0</span>
     </div>
 
-    <h1>お年玉ドリーム</h1>
-    <p class="subtitle">下二桁「00」固定。百の位から自分で押してどこまで伸びるか勝負！</p>
-
-    <div class="record-box">
-      <span>🏆 最高記録</span>
-      <span id="bestRecord" class="record-val">0円</span>
-    </div>
-
-    <section class="display-panel" aria-live="polite">
-      <div id="rankLabel" class="rank-label">ポチ袋を開ける準備OK</div>
-      <div class="amount-wrap">
-        <span id="amountText" class="amount">00</span>
-        <span class="yen">円</span>
+    <!-- 初期画面 -->
+    <section id="view-intro" class="flex flex-col items-center gap-4 py-2">
+      <div class="pochibukuro flex flex-col items-center justify-center">
+        <svg class="absolute top-11 left-1/2 -translate-x-1/2 z-10" width="118" height="44" viewBox="0 0 130 48" fill="none">
+          <path d="M5 24H125" stroke="#ffd700" stroke-width="3"/>
+          <path d="M5 29H125" stroke="#fffaf0" stroke-width="2.5"/>
+          <circle cx="53" cy="26" r="11" stroke="#ffd700" stroke-width="3.5" fill="none"/>
+          <circle cx="77" cy="26" r="11" stroke="#fffaf0" stroke-width="3" fill="none"/>
+          <circle cx="65" cy="26" r="6" fill="#ffd700"/>
+        </svg>
+        <div class="noshi-label rounded-lg px-4 py-5 mt-11 flex flex-col items-center gap-1">
+          <span class="font-mincho text-2xl font-extrabold tracking-widest text-[#c81d25]" style="writing-mode: vertical-rl;">おとしだま</span>
+          <span class="text-[10px] font-bold text-amber-700 mt-1">2027</span>
+        </div>
       </div>
-      <div id="digitsRow" class="digits-row"></div>
+      <p class="text-sm font-bold text-center opacity-90 leading-relaxed">
+        下二桁は「00」固定！<br />
+        自分のタイミングでボタンを押して、<br />
+        どこまで桁が伸びるか運試し！
+      </p>
     </section>
 
-    <div id="statusText" class="status-text">ボタンを押して百の位を回そう！</div>
-
-    <div class="actions">
-      <button id="mainBtn" class="primary-btn" type="button">百の位に挑戦する！</button>
-      <button id="resetBtn" class="secondary-btn" type="button" style="display:none;">もう一度引く</button>
-    </div>
-
-    <div id="shareBox" class="share-box">
-      <div class="share-title">結果を友だちにシェア</div>
-      <div class="share-grid">
-        <a id="shareX" class="share-link share-x" href="#" target="_blank" rel="noopener noreferrer">Xで共有</a>
-        <a id="shareLine" class="share-link share-line" href="#" target="_blank" rel="noopener noreferrer">LINEで共有</a>
-        <button id="copyBtn" class="copy-btn" type="button">コピー</button>
+    <!-- 抽選画面 -->
+    <section id="view-play" class="hidden w-full flex-col items-center gap-4">
+      <div id="status-banner" class="min-h-[2.7rem] flex items-center justify-center px-5 py-1.5 rounded-full bg-white/95 text-[#c81d25] font-black text-base sm:text-lg shadow-md border-2 border-amber-400 text-center">
+        抽選スタート！
       </div>
-    </div>
+
+      <div class="w-full rounded-2xl bg-black/15 backdrop-blur-sm p-4 border-2 border-amber-400/75 shadow-xl flex flex-col items-center gap-2 overflow-hidden">
+        <div id="digits-container" class="flex items-end justify-center gap-1 flex-nowrap"></div>
+        <div class="text-xs font-bold tracking-widest opacity-95 mt-1">
+          現在の金額：<span id="current-amount-label" class="text-amber-300 font-black">¥0</span>
+        </div>
+      </div>
+
+      <!-- 緊張ゲージ -->
+      <div id="tension-wrap" class="w-full max-w-xs h-3 rounded-full bg-black/20 overflow-hidden opacity-0 transition-opacity duration-200">
+        <div id="tension-bar" class="h-full bg-gradient-to-r from-amber-300 via-yellow-400 to-red-500 w-0"></div>
+      </div>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="view-result" class="hidden w-full flex-col items-center gap-3">
+      <div class="result-card w-full rounded-2xl p-5 flex flex-col items-center text-center gap-2">
+        <div id="result-badge" class="px-3 py-1 rounded-full text-xs font-black tracking-wider bg-amber-100 text-amber-900 border border-amber-400">
+          結果発表
+        </div>
+
+        <div class="flex items-baseline justify-center gap-1 my-1 w-full overflow-hidden">
+          <span class="text-2xl font-black text-amber-700">¥</span>
+          <span id="result-amount" class="font-mincho text-5xl font-extrabold text-[#c81d25] tracking-tight whitespace-nowrap">0</span>
+        </div>
+
+        <div class="w-full h-px bg-amber-300/70 my-1"></div>
+
+        <div id="result-rank" class="text-lg sm:text-xl font-black text-[#2b1d1d]">称号</div>
+        <p id="result-comment" class="text-sm font-bold text-stone-700 leading-relaxed">コメント</p>
+
+        <!-- SNS共有ボタン（aタグで確実に開く + コピーボタン） -->
+        <div class="w-full grid grid-cols-2 gap-2 mt-2 relative z-40">
+          <a
+            id="share-x-btn"
+            href="https://twitter.com/intent/tweet"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-xl bg-neutral-900 text-white font-bold text-sm py-3 px-3 flex items-center justify-center gap-1.5 active:scale-95 transition shadow cursor-pointer no-underline pointer-events-auto"
+          >
+            <span>𝕏</span><span>でシェア</span>
+          </a>
+          <a
+            id="share-line-btn"
+            href="https://social-plugins.line.me/lineit/share"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-line rounded-xl font-bold text-sm py-3 px-3 flex items-center justify-center gap-1.5 active:scale-95 transition shadow cursor-pointer no-underline pointer-events-auto"
+          >
+            <span>💬</span><span>LINEでシェア</span>
+          </a>
+        </div>
+        <button
+          id="copy-btn"
+          type="button"
+          class="w-full rounded-xl bg-amber-100 text-amber-900 border border-amber-400 font-bold text-sm py-2.5 px-3 flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm cursor-pointer relative z-40 pointer-events-auto"
+        >
+          <span>📋</span><span>結果をコピー</span>
+        </button>
+      </div>
+    </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- 下部操作エリア -->
+  <footer class="ui-layer w-full max-w-md pb-2 flex flex-col items-center gap-2">
+    <!-- 確率ガイド（待機中のみ表示） -->
+    <div id="chance-hint" class="hidden text-xs sm:text-sm font-black px-3 py-1 rounded-full bg-black/25 text-amber-200 tracking-wide">
+      成功確率：--%
+    </div>
+
+    <button
+      id="start-btn"
+      type="button"
+      class="btn-primary w-full rounded-2xl py-4 text-xl font-black tracking-wide"
+    >
+      お年玉をもらう！
+    </button>
+
+    <button
+      id="next-btn"
+      type="button"
+      class="hidden btn-gold w-full rounded-2xl py-4 text-lg sm:text-xl font-black tracking-wide"
+    >
+      次の位に挑戦！
+    </button>
+
+    <button
+      id="retry-btn"
+      type="button"
+      class="hidden btn-primary w-full rounded-2xl py-4 text-xl font-black tracking-wide"
+    >
+      もう一度遊ぶ！
+    </button>
+  </footer>
+
+  <!-- トースト通知 -->
+  <div id="toast">コピーしました！</div>
 
   <script>
     (() => {
-      const STORAGE_BEST_KEY = "otoshidama_2027_best_v1";
+      'use strict';
 
-      // 桁定義（下二桁 00 は固定、百の位〜億の位まで昇格）
-      const STEPS = [
-        { name: "百の位", multiplier: 100,    continueProb: 0.80, title: "お賽銭クラス" },
-        { name: "千の位", multiplier: 1000,   continueProb: 0.50, title: "お年玉レギュラー" },
-        { name: "万の位", multiplier: 10000,  continueProb: 0.25, title: "大盤振る舞い" },
-        { name: "十万の位", multiplier: 100000, continueProb: 0.12, title: "親戚のヒーロー" },
-        { name: "百万の位", multiplier: 1000000, continueProb: 0.06, title: "正月ミリオネア" },
-        { name: "千万の位", multiplier: 10000000, continueProb: 0.03, title: "伝説のポチ袋" },
-        { name: "億の位", multiplier: 100000000, continueProb: 0.00, title: "令和のドリーム神" }
+      // ==========================================
+      // 1. 確率・定数定義
+      // ==========================================
+      const PLACE_NAMES = [
+        '一の位', '十の位', '百の位', '千の位',
+        '万の位', '十万の位', '百万の位', '千万の位', '億の位'
       ];
 
-      const el = {
-        amountText: document.getElementById("amountText"),
-        rankLabel: document.getElementById("rankLabel"),
-        digitsRow: document.getElementById("digitsRow"),
-        statusText: document.getElementById("statusText"),
-        mainBtn: document.getElementById("mainBtn"),
-        resetBtn: document.getElementById("resetBtn"),
-        bestRecord: document.getElementById("bestRecord"),
-        soundToggle: document.getElementById("soundToggle"),
-        shareBox: document.getElementById("shareBox"),
-        shareX: document.getElementById("shareX"),
-        shareLine: document.getElementById("shareLine"),
-        copyBtn: document.getElementById("copyBtn"),
-        toast: document.getElementById("toast"),
-        fxCanvas: document.getElementById("fxCanvas")
+      // 次の位へ進む確率
+      const ADVANCE_CHANCE = {
+        2: 0.80, // 百の位 → 千の位：80%
+        3: 0.50, // 千の位 → 万の位：50%
+        4: 0.25, // 万の位 → 十万の位：25%
+        5: 0.12, // 十万の位 → 百万の位：12%
+        6: 0.06, // 百万の位 → 千万の位：6%
+        7: 0.03  // 千万の位 → 億の位：3%
       };
 
-      let soundEnabled = true;
-      let audioCtx = null;
-      let phase = "ready"; // ready | spinning | awaiting_next | finished
-      let stepIndex = 0;
-      let digits = []; // 確定した上位桁（index 0 = 百の位）
-      let currentAmount = 0;
-      let bestAmount = loadBest();
-      let shareMessage = "";
+      const STORAGE_KEY_BEST = 'otoshidama_dream_2027_best';
+
+      const RANKS = [
+        { min: 100000000, title: '財閥レベル（国家予算級）', comment: 'もはや伝説！2027年最強の豪運です！', badge: '👑 財閥級（1億円超え）' },
+        { min: 10000000,  title: '神のポチ袋', comment: '天に選ばれた引き！何をやっても大成功の年！', badge: '🌠 神話級（1,000万円超え）' },
+        { min: 1000000,   title: '伝説の石油王', comment: '2027年はあなたの年！世界がひれ伏す大強運！', badge: '🌟 奇跡級（100万円超え）' },
+        { min: 100000,    title: '大富豪の孫', comment: '豪運爆発！最高の1年の幕開けです！', badge: '💎 超SSR（10万円超え）' },
+        { min: 50000,     title: '謎の資産家の親戚', comment: '懐がホカホカ！大きなチャンスが舞い込みそう。', badge: '✨ SSR（5万円超え）' },
+        { min: 10000,     title: '太っ腹な叔父さん', comment: '大満足の金額！幸先バッチリな2027年！', badge: '🎉 SR（1万円超え）' },
+        { min: 1000,      title: 'お小遣い級（堅実）', comment: 'ちょうどいい安心感。コツコツ幸せを掴める年！', badge: '😊 R（1,000円台）' },
+        { min: 0,         title: 'うまい棒数本分', comment: '控えめだけど、小さな幸せを見逃さない一年に！', badge: '🍬 N（100円台）' }
+      ];
+
+      // ==========================================
+      // 2. 和風サウンドエンジン（Web Audio API）
+      // ==========================================
+      const sound = {
+        ctx: null,
+        muted: false,
+        noiseBuffer: null,
+
+        ensure() {
+          if (this.muted) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            if (!this.noiseBuffer) {
+              // 短いホワイトノイズバッファを生成（ガラガラ音・拍子木用）
+              const sampleRate = this.ctx.sampleRate;
+              const length = Math.floor(sampleRate * 0.2);
+              const buffer = this.ctx.createBuffer(1, length, sampleRate);
+              const data = buffer.getChannelData(0);
+              for (let i = 0; i < length; i++) {
+                data[i] = Math.random() * 2 - 1;
+              }
+              this.noiseBuffer = buffer;
+            }
+            return this.ctx;
+          } catch {
+            return null;
+          }
+        },
+
+        toggle() {
+          this.muted = !this.muted;
+          return this.muted;
+        },
+
+        tone(freq, endFreq, duration, type = 'sine', volume = 0.12, delay = 0) {
+          try {
+            const ctx = this.ensure();
+            if (!ctx) return;
+            const t = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + duration);
+            gain.gain.setValueAtTime(volume, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + duration + 0.02);
+          } catch {}
+        },
+
+        // ガラポン・おみくじ風の「ガラガラ…カラカラ…」音
+        playGaragara(pos) {
+          try {
+            const ctx = this.ensure();
+            if (!ctx || !this.noiseBuffer) return;
+            const t = ctx.currentTime;
+
+            // 1. 木製の球が筒に当たるノイズ（バンドパスフィルタ）
+            const noise = ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            // 少しランダムに揺らして自然なガラガラ感を演出
+            filter.frequency.setValueAtTime(750 + Math.random() * 350 + pos * 40, t);
+            filter.Q.setValueAtTime(4.5, t);
+
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(0.24, t);
+            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ctx.destination);
+            noise.start(t);
+            noise.stop(t + 0.055);
+
+            // 2. 短い木製の「カラッ」というピッチ音
+            const base = 360 + Math.random() * 140 + pos * 25;
+            this.tone(base, base * 0.65, 0.032, 'triangle', 0.11, 0);
+          } catch {}
+        },
+
+        // 確定音：拍子木（カッ！）＋ 小太鼓（ポンッ！）
+        playLock(pos) {
+          try {
+            const ctx = this.ensure();
+            if (!ctx || !this.noiseBuffer) return;
+            const t = ctx.currentTime;
+
+            // 小太鼓（ポンッ！）
+            const shift = Math.pow(1.06, Math.min(pos, 6));
+            this.tone(175 * shift, 78 * shift, 0.19, 'sine', 0.28, 0);
+
+            // 拍子木（カッ！）
+            const noise = ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(2200, t);
+            filter.Q.setValueAtTime(8, t);
+
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(0.32, t);
+            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ctx.destination);
+            noise.start(t);
+            noise.stop(t + 0.06);
+
+            // 木の鋭い響き
+            this.tone(1850, 920, 0.045, 'square', 0.06, 0);
+          } catch {}
+        },
+
+        // 鼓動音（和太鼓の低い「ドクン…」）
+        playHeartbeat(pos) {
+          const vol = Math.min(0.32, 0.2 + pos * 0.02);
+          this.tone(92, 42, 0.16, 'sine', vol, 0);
+          this.tone(82, 36, 0.18, 'sine', vol, 0.22);
+        },
+
+        // 昇格成功：和風のヨナ抜き音階（レ・ミ・ソ・ラ・ド）＋ 鈴の音
+        playAdvance(pos) {
+          const scale = pos >= 4
+            ? [587.33, 659.25, 783.99, 880.0, 1046.5] // D E G A C
+            : [587.33, 659.25, 783.99, 880.0];
+          scale.forEach((f, i) => {
+            this.tone(f, null, 0.34, 'triangle', 0.13, i * 0.055);
+          });
+          // 鈴のチリン音
+          this.tone(2489, 2400, 0.45, 'sine', 0.07, 0.08);
+          this.tone(3136, 3050, 0.4, 'sine', 0.05, 0.12);
+        },
+
+        // ファンファーレ（万の位以上：華やかな和風）
+        playFanfare(isGrand) {
+          const notes = isGrand
+            ? [587.33, 659.25, 783.99, 880.0, 1174.66, 1318.51] // D5 E5 G5 A5 D6 E6
+            : [587.33, 783.99, 880.0, 1174.66];
+          notes.forEach((f, i) => {
+            this.tone(f, null, 0.85, isGrand ? 'sawtooth' : 'triangle', isGrand ? 0.09 : 0.13, i * 0.075);
+          });
+          // 締めの拍子木＋鈴
+          this.tone(2637, 2550, 0.6, 'sine', 0.08, 0.35);
+        },
+
+        // 低額・終了時のコミカルな和風音
+        playFail() {
+          // 拍子木の控えめな「カン…」からの下降音
+          this.tone(392.0, 329.63, 0.2, 'triangle', 0.12, 0);   // ソ→ミ
+          this.tone(329.63, 261.63, 0.3, 'triangle', 0.12, 0.2); // ミ→ド
+          this.tone(220.0, 164.81, 0.4, 'sine', 0.11, 0.42);     // ラ→低いミ
+        }
+      };
+
+      // ==========================================
+      // 3. 紙吹雪・花火エフェクト
+      // ==========================================
+      const fx = (() => {
+        const canvas = document.getElementById('fx-canvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        let particles = [];
+        let running = false;
+
+        function resize() {
+          if (!canvas) return;
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function burst(count = 40, mode = 'sakura') {
+          if (!ctx) return;
+          const colors = mode === 'gold'
+            ? ['#ffd700', '#ffea70', '#ffffff', '#d4af37', '#ff5e5e']
+            : ['#ffc0cb', '#ff9eb5', '#ffe4e9', '#ffd700', '#ffffff'];
+          for (let i = 0; i < count; i++) {
+            particles.push({
+              x: Math.random() * canvas.width,
+              y: -20 - Math.random() * 100,
+              vx: (Math.random() - 0.5) * 4,
+              vy: 2.2 + Math.random() * 4,
+              size: 6 + Math.random() * 7,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.15
+            });
+          }
+          if (!running) {
+            running = true;
+            requestAnimationFrame(loop);
+          }
+        }
+
+        function loop() {
+          if (!ctx) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx + Math.sin(p.rot) * 0.5;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            if (p.y > canvas.height + 24) {
+              particles.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, (p.size * 2) / 3);
+            ctx.restore();
+          }
+          if (particles.length > 0) {
+            requestAnimationFrame(loop);
+          } else {
+            running = false;
+          }
+        }
+
+        return { burst };
+      })();
+
+      // ==========================================
+      // 4. DOM参照 & 状態管理
+      // ==========================================
+      const el = {
+        body: document.body,
+        stage: document.getElementById('stage'),
+        muteBtn: document.getElementById('mute-btn'),
+        statBest: document.getElementById('stat-best'),
+        viewIntro: document.getElementById('view-intro'),
+        viewPlay: document.getElementById('view-play'),
+        viewResult: document.getElementById('view-result'),
+        statusBanner: document.getElementById('status-banner'),
+        digitsContainer: document.getElementById('digits-container'),
+        currentAmountLabel: document.getElementById('current-amount-label'),
+        tensionWrap: document.getElementById('tension-wrap'),
+        tensionBar: document.getElementById('tension-bar'),
+        resultBadge: document.getElementById('result-badge'),
+        resultAmount: document.getElementById('result-amount'),
+        resultRank: document.getElementById('result-rank'),
+        resultComment: document.getElementById('result-comment'),
+        shareXBtn: document.getElementById('share-x-btn'),
+        shareLineBtn: document.getElementById('share-line-btn'),
+        copyBtn: document.getElementById('copy-btn'),
+        chanceHint: document.getElementById('chance-hint'),
+        startBtn: document.getElementById('start-btn'),
+        nextBtn: document.getElementById('next-btn'),
+        retryBtn: document.getElementById('retry-btn'),
+        toast: document.getElementById('toast')
+      };
+
+      const state = {
+        busy: false,
+        currentPos: 2, // 確定済みの最上位インデックス（2=百の位）
+        digitsMap: new Map([[0, 0], [1, 0]]),
+        currentAmount: 0,
+        currentRank: RANKS[RANKS.length - 1],
+        best: loadBest()
+      };
 
       function loadBest() {
         try {
-          const raw = localStorage.getItem(STORAGE_BEST_KEY);
-          const n = Number(raw);
-          return Number.isFinite(n) && n > 0 ? n : 0;
+          const raw = localStorage.getItem(STORAGE_KEY_BEST);
+          const num = Number(raw);
+          return Number.isFinite(num) && num > 0 ? num : 0;
         } catch {
           return 0;
         }
       }
 
-      function saveBest(val) {
-        try {
-          localStorage.setItem(STORAGE_BEST_KEY, String(val));
-        } catch {
-          // ignore storage errors
+      function saveBest(amount) {
+        if (amount > state.best) {
+          state.best = amount;
+          try {
+            localStorage.setItem(STORAGE_KEY_BEST, String(state.best));
+          } catch {}
+          renderBest();
         }
+      }
+
+      function renderBest() {
+        el.statBest.textContent = `¥${state.best.toLocaleString()}`;
       }
 
       function showToast(msg) {
         el.toast.textContent = msg;
-        el.toast.classList.add("show");
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.toast.classList.remove("show"), 2000);
+        el.toast.classList.add('show');
+        setTimeout(() => el.toast.classList.remove('show'), 2200);
       }
 
-      // Web Audio API: ガラガラ音・拍子木・和風ジングル
-      function ensureAudio() {
-        if (!soundEnabled) return null;
-        try {
-          if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return null;
-            audioCtx = new Ctx();
-          }
-          if (audioCtx.state === "suspended") {
-            audioCtx.resume();
-          }
-          return audioCtx;
-        } catch {
-          return null;
-        }
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
       }
 
-      function playGaraTick(intensity = 1) {
-        const ctx = ensureAudio();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const bufferSize = Math.floor(ctx.sampleRate * 0.035);
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-        }
-
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.setValueAtTime(1400 + Math.random() * 900, now);
-        filter.Q.setValueAtTime(2.6, now);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.14 * intensity, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start(now);
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
       }
 
-      function playHyoshigi() {
-        const ctx = ensureAudio();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        [980, 1480].forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          const start = now + idx * 0.045;
-          osc.frequency.setValueAtTime(freq, start);
-          osc.frequency.exponentialRampToValueAtTime(freq * 0.65, start + 0.09);
-          gain.gain.setValueAtTime(0.18, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.11);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.12);
-        });
+      function getRank(amount) {
+        return RANKS.find((r) => amount >= r.min) || RANKS[RANKS.length - 1];
       }
 
-      function playFanfare(big = false) {
-        const ctx = ensureAudio();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        // ヨナ抜き音階風
-        const notes = big ? [523.25, 587.33, 783.99, 1046.5] : [523.25, 659.25, 783.99];
-        notes.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          const t = now + i * 0.09;
-          osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.14, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.36);
-        });
-      }
-
-      function formatAmount(val) {
-        if (val <= 0) return "00";
-        return val.toLocaleString("ja-JP");
-      }
-
-      function fitAmountFont(text) {
-        const len = text.length;
-        let size = 48;
-        if (len >= 13) size = 26;
-        else if (len >= 11) size = 31;
-        else if (len >= 9) size = 36;
-        else if (len >= 7) size = 42;
-        el.amountText.style.fontSize = size + "px";
-      }
-
-      function renderDigits(previewDigit = null) {
-        const chips = [];
-        for (let i = STEPS.length - 1; i >= 0; i--) {
-          const step = STEPS[i];
-          if (i < digits.length) {
-            chips.push(`<span class="digit-chip active">${step.name[0]}:${digits[i]}</span>`);
-          } else if (i === stepIndex && previewDigit !== null) {
-            chips.push(`<span class="digit-chip active">${step.name[0]}:${previewDigit}</span>`);
-          }
-        }
-        chips.push(`<span class="digit-chip fixed">十:0</span>`);
-        chips.push(`<span class="digit-chip fixed">一:0</span>`);
-        el.digitsRow.innerHTML = chips.join("");
-      }
-
-      function updateBestUI() {
-        el.bestRecord.textContent = bestAmount > 0 ? `${formatAmount(bestAmount)}円` : "0円";
-      }
-
-      function updateShareLinks(amount, title) {
-        const text = `【お年玉ドリーム 2027】今年の運試し結果は ${formatAmount(amount)}円（${title}）！下二桁00のままどこまで伸びる？ #お年玉ドリーム2027`;
-        shareMessage = text;
-        const encoded = encodeURIComponent(text);
-        el.shareX.href = `https://twitter.com/intent/tweet?text=${encoded}`;
-        el.shareLine.href = `https://social-plugins.line.me/lineit/share?text=${encoded}`;
-      }
-
-      function calcCurrentAmount(extraDigit = null, extraStepIdx = null) {
+      function computeAmount() {
         let sum = 0;
-        for (let i = 0; i < digits.length; i++) {
-          sum += digits[i] * STEPS[i].multiplier;
-        }
-        if (extraDigit !== null && extraStepIdx !== null) {
-          sum += extraDigit * STEPS[extraStepIdx].multiplier;
-        }
+        state.digitsMap.forEach((val, pos) => {
+          sum += val * Math.pow(10, pos);
+        });
         return sum;
       }
 
-      function renderAmount(val, pop = false) {
-        const str = formatAmount(val);
-        el.amountText.textContent = str;
-        fitAmountFont(str);
-        if (pop) {
-          el.amountText.classList.remove("pop");
-          void el.amountText.offsetWidth;
-          el.amountText.classList.add("pop");
+      function triggerShake(level = 'sm') {
+        el.stage.classList.remove('shake-sm', 'shake-lg');
+        void el.stage.offsetWidth;
+        el.stage.classList.add(level === 'lg' ? 'shake-lg' : 'shake-sm');
+      }
+
+      function applyTierBackground(placeIndex) {
+        el.body.classList.remove('tier-3', 'tier-4', 'tier-5', 'tier-6', 'tier-7', 'tier-8');
+        if (placeIndex >= 8) el.body.classList.add('tier-8');
+        else if (placeIndex >= 7) el.body.classList.add('tier-7');
+        else if (placeIndex >= 6) el.body.classList.add('tier-6');
+        else if (placeIndex >= 5) el.body.classList.add('tier-5');
+        else if (placeIndex >= 4) el.body.classList.add('tier-4');
+        else if (placeIndex >= 3) el.body.classList.add('tier-3');
+      }
+
+      function renderDigitBoxes(visibleCount, rollingIndex = -1, rollingVal = '0') {
+        el.digitsContainer.innerHTML = '';
+        el.digitsContainer.classList.remove('digits-md', 'digits-sm', 'digits-xs');
+        if (visibleCount >= 8) el.digitsContainer.classList.add('digits-xs');
+        else if (visibleCount >= 6) el.digitsContainer.classList.add('digits-sm');
+        else if (visibleCount >= 5) el.digitsContainer.classList.add('digits-md');
+
+        const yen = document.createElement('span');
+        yen.className = 'text-xl sm:text-2xl font-black mr-0.5 self-end mb-2';
+        yen.textContent = '¥';
+        el.digitsContainer.appendChild(yen);
+
+        for (let pos = visibleCount - 1; pos >= 0; pos--) {
+          const box = document.createElement('div');
+          box.className = 'digit-slot';
+
+          if (pos === 0 || pos === 1) {
+            box.classList.add('fixed-zero');
+            box.textContent = '0';
+          } else if (pos === rollingIndex) {
+            box.classList.add('rolling');
+            box.textContent = rollingVal;
+          } else if (state.digitsMap.has(pos)) {
+            box.textContent = String(state.digitsMap.get(pos));
+            box.classList.add(pos >= 4 ? 'gold-locked' : 'locked');
+          } else {
+            box.textContent = '?';
+          }
+          el.digitsContainer.appendChild(box);
+
+          if (pos > 0 && pos % 3 === 0) {
+            const comma = document.createElement('span');
+            comma.className = 'text-lg sm:text-2xl font-black self-end mb-1 mx-0.5 opacity-80';
+            comma.textContent = ',';
+            el.digitsContainer.appendChild(comma);
+          }
+        }
+      }
+
+      function getShareText() {
+        return `【お年玉ドリーム 2027】\n今年のお年玉は… ¥${state.currentAmount.toLocaleString()} でした！\n称号：「${state.currentRank.title}」\n#お年玉ドリーム2027 #運試し`;
+      }
+
+      function updateShareLinks() {
+        try {
+          const encoded = encodeURIComponent(getShareText());
+          el.shareXBtn.href = `https://twitter.com/intent/tweet?text=${encoded}`;
+          el.shareLineBtn.href = `https://social-plugins.line.me/lineit/share?text=${encoded}`;
+        } catch {}
+      }
+
+      // ==========================================
+      // 5. ゲーム進行（手動ステップ方式）
+      // ==========================================
+      async function startGame() {
+        if (state.busy) return;
+        state.busy = true;
+        sound.ensure();
+
+        // 状態リセット
+        state.currentPos = 2;
+        state.digitsMap = new Map([[0, 0], [1, 0]]);
+        applyTierBackground(2);
+
+        el.viewIntro.classList.add('hidden');
+        el.viewResult.classList.add('hidden');
+        el.viewResult.classList.remove('flex');
+        el.viewPlay.classList.remove('hidden');
+        el.viewPlay.classList.add('flex');
+
+        el.startBtn.classList.add('hidden');
+        el.retryBtn.classList.add('hidden');
+        el.nextBtn.classList.add('hidden');
+        el.chanceHint.classList.add('hidden');
+
+        el.currentAmountLabel.textContent = '¥---';
+        el.statusBanner.textContent = 'まずは百の位をガラガラ抽選中…';
+        el.statusBanner.classList.remove('heartbeat');
+        el.tensionWrap.style.opacity = '0';
+
+        // 百の位をガラガラ回転させて決定（1〜9）
+        const finalDigit = randInt(1, 9);
+        const spinSteps = 14;
+        for (let s = 0; s < spinSteps; s++) {
+          renderDigitBoxes(3, 2, String(randInt(1, 9)));
+          sound.playGaragara(2);
+          // 後半にかけて少しゆっくりになりドキドキ感を演出
+          const delay = s < 8 ? 55 : 55 + (s - 7) * 28;
+          await sleep(delay);
+        }
+
+        state.digitsMap.set(2, finalDigit);
+        renderDigitBoxes(3);
+        sound.playLock(2);
+        el.currentAmountLabel.textContent = `¥${computeAmount().toLocaleString()}`;
+        el.statusBanner.textContent = `百の位「${finalDigit}」確定！`;
+
+        await sleep(320);
+        prepareNextStep();
+      }
+
+      // 次の位への挑戦ボタンを表示して待機
+      function prepareNextStep() {
+        const nextPos = state.currentPos + 1;
+        const chance = ADVANCE_CHANCE[state.currentPos];
+
+        if (!chance || nextPos > 8) {
+          finishGame();
+          return;
+        }
+
+        const pct = Math.round(chance * 100);
+        el.chanceHint.textContent = `${PLACE_NAMES[state.currentPos]} → ${PLACE_NAMES[nextPos]} 成功確率：${pct}%`;
+        el.chanceHint.classList.remove('hidden');
+
+        el.nextBtn.textContent = `${PLACE_NAMES[nextPos]}に挑戦！（確率${pct}%）`;
+        el.nextBtn.disabled = false;
+        el.nextBtn.classList.remove('hidden');
+
+        state.busy = false;
+      }
+
+      // ユーザーが「〇〇の位に挑戦！」を押したときの処理
+      async function challengeNextPlace() {
+        if (state.busy) return;
+        state.busy = true;
+        sound.ensure();
+
+        el.nextBtn.disabled = true;
+        el.chanceHint.classList.add('hidden');
+
+        const fromPos = state.currentPos;
+        const nextPos = fromPos + 1;
+        const chance = ADVANCE_CHANCE[fromPos] || 0;
+        const success = Math.random() < chance;
+
+        // 緊張ゲージ & 鼓動演出
+        el.statusBanner.textContent = `${PLACE_NAMES[nextPos]}へ昇格なるか…！？`;
+        el.statusBanner.classList.add('heartbeat');
+        el.tensionWrap.style.opacity = '1';
+        el.tensionBar.style.transition = 'none';
+        el.tensionBar.style.width = '0%';
+        requestAnimationFrame(() => {
+          el.tensionBar.style.transition = 'width 0.85s linear';
+          el.tensionBar.style.width = '100%';
+        });
+
+        sound.playHeartbeat(fromPos);
+        await sleep(900);
+        el.statusBanner.classList.remove('heartbeat');
+
+        if (!success) {
+          // チャレンジ終了 → 結果発表へ
+          el.tensionWrap.style.opacity = '0';
+          el.statusBanner.textContent = 'ここでストップ！金額確定！！';
+          sound.playFail();
+          triggerShake('sm');
+          await sleep(650);
+          finishGame();
+          return;
+        }
+
+        // 昇格成功！
+        el.tensionWrap.style.opacity = '0';
+        el.nextBtn.classList.add('hidden');
+        applyTierBackground(nextPos);
+        sound.playAdvance(nextPos);
+        triggerShake(nextPos >= 4 ? 'lg' : 'sm');
+        fx.burst(nextPos >= 4 ? 55 : 30, nextPos >= 4 ? 'gold' : 'sakura');
+        el.statusBanner.textContent = `🎉 突破！${PLACE_NAMES[nextPos]}をガラガラ抽選中…`;
+
+        // 次の位のスロット回転（後半にかけて減速）
+        const finalDigit = randInt(1, 9);
+        const spinSteps = Math.min(18, 13 + (nextPos - 3) * 2);
+        for (let s = 0; s < spinSteps; s++) {
+          renderDigitBoxes(nextPos + 1, nextPos, String(randInt(1, 9)));
+          sound.playGaragara(nextPos);
+          const slowStart = Math.max(6, spinSteps - 6);
+          const delay = s < slowStart ? 52 : 52 + (s - slowStart + 1) * 30;
+          await sleep(delay);
+        }
+
+        state.digitsMap.set(nextPos, finalDigit);
+        state.currentPos = nextPos;
+        renderDigitBoxes(nextPos + 1);
+        sound.playLock(nextPos);
+        if (nextPos >= 4) triggerShake('lg');
+
+        el.currentAmountLabel.textContent = `¥${computeAmount().toLocaleString()}`;
+        el.statusBanner.textContent = `${PLACE_NAMES[nextPos]}「${finalDigit}」確定！`;
+
+        await sleep(360);
+
+        if (nextPos >= 8) {
+          el.statusBanner.textContent = '👑 億の位到達！カンストおめでとう！！';
+          await sleep(700);
+          finishGame();
+        } else {
+          prepareNextStep();
         }
       }
 
       function finishGame() {
-        phase = "finished";
-        currentAmount = calcCurrentAmount();
-        const topStep = STEPS[Math.max(0, digits.length - 1)];
-        if (currentAmount > bestAmount) {
-          bestAmount = currentAmount;
-          saveBest(bestAmount);
-          updateBestUI();
-        }
-        renderAmount(currentAmount, true);
-        renderDigits();
-        el.rankLabel.textContent = `称号：${topStep.title}`;
-        el.statusText.textContent = `確定！今年のお年玉は ${formatAmount(currentAmount)}円 です！`;
-        el.mainBtn.style.display = "none";
-        el.resetBtn.style.display = "block";
-        updateShareLinks(currentAmount, topStep.title);
-        el.shareBox.classList.add("show");
-        playFanfare(currentAmount >= 100000);
-        spawnConfetti(currentAmount >= 10000 ? 90 : 35);
-      }
+        const amount = computeAmount();
+        const rank = getRank(amount);
+        state.currentAmount = amount;
+        state.currentRank = rank;
 
-      function spinCurrentStep() {
-        if (phase === "spinning" || phase === "finished") return;
-        phase = "spinning";
-        el.mainBtn.disabled = true;
-        el.shareBox.classList.remove("show");
+        applyTierBackground(state.currentPos);
+        el.viewPlay.classList.add('hidden');
+        el.viewPlay.classList.remove('flex');
+        el.viewResult.classList.remove('hidden');
+        el.viewResult.classList.add('flex');
 
-        const step = STEPS[stepIndex];
-        el.rankLabel.textContent = `${step.name}を抽選中…`;
-        el.statusText.textContent = "ガラガラガラ…！";
+        el.chanceHint.classList.add('hidden');
+        el.nextBtn.classList.add('hidden');
+        el.retryBtn.classList.remove('hidden');
 
-        const finalDigit = stepIndex === 0
-          ? Math.floor(Math.random() * 9) + 1 // 百の位は 1〜9
-          : Math.floor(Math.random() * 10); // それ以降は 0〜9
+        el.resultBadge.textContent = rank.badge;
+        el.resultAmount.textContent = amount.toLocaleString();
 
-        const totalTicks = 18;
-        let tick = 0;
+        const len = String(amount).length;
+        el.resultAmount.className = 'font-mincho font-extrabold text-[#c81d25] tracking-tight whitespace-nowrap ' +
+          (len >= 9 ? 'text-3xl sm:text-4xl' : len >= 7 ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl');
 
-        function nextTick() {
-          const tempDigit = tick === totalTicks - 1 ? finalDigit : Math.floor(Math.random() * 10);
-          renderAmount(calcCurrentAmount(tempDigit, stepIndex), false);
-          renderDigits(tempDigit);
-          playGaraTick(1 - (tick / totalTicks) * 0.45);
-          tick++;
+        el.resultRank.textContent = `称号：${rank.title}`;
+        el.resultComment.textContent = rank.comment;
 
-          if (tick < totalTicks) {
-            const delay = 45 + Math.pow(tick / totalTicks, 2.2) * 170;
-            setTimeout(nextTick, delay);
-          } else {
-            digits.push(finalDigit);
-            currentAmount = calcCurrentAmount();
-            renderAmount(currentAmount, true);
-            renderDigits();
-            playHyoshigi();
+        // シェアリンク（aタグのhref）を最新結果で更新
+        updateShareLinks();
 
-            const canContinue = stepIndex < STEPS.length - 1 && Math.random() < step.continueProb;
-            if (canContinue) {
-              stepIndex++;
-              phase = "awaiting_next";
-              const nextStep = STEPS[stepIndex];
-              const pct = Math.round(step.continueProb * 100);
-              el.rankLabel.textContent = `${step.name} 確定！`;
-              el.statusText.textContent = `昇格チャンス！（次の位へ進む確率：${pct}%）`;
-              el.mainBtn.textContent = `${nextStep.name}に挑戦する！`;
-              el.mainBtn.disabled = false;
-            } else {
-              finishGame();
-            }
-          }
+        if (amount >= 100000) {
+          sound.playFanfare(true);
+          fx.burst(110, 'gold');
+        } else if (amount >= 10000) {
+          sound.playFanfare(false);
+          fx.burst(70, 'gold');
+        } else if (amount >= 1000) {
+          sound.playAdvance(3);
+          fx.burst(40, 'sakura');
         }
 
-        nextTick();
+        saveBest(amount);
+        state.busy = false;
       }
 
-      function resetGame() {
-        phase = "ready";
-        stepIndex = 0;
-        digits = [];
-        currentAmount = 0;
-        el.rankLabel.textContent = "ポチ袋を開ける準備OK";
-        el.statusText.textContent = "ボタンを押して百の位を回そう！";
-        el.mainBtn.textContent = "百の位に挑戦する！";
-        el.mainBtn.disabled = false;
-        el.mainBtn.style.display = "block";
-        el.resetBtn.style.display = "none";
-        el.shareBox.classList.remove("show");
-        renderAmount(0, false);
-        renderDigits();
-      }
-
-      // 紙吹雪エフェクト
-      const ctxFx = el.fxCanvas.getContext("2d");
-      let particles = [];
-      let rafId = null;
-
-      function resizeFx() {
-        el.fxCanvas.width = window.innerWidth;
-        el.fxCanvas.height = window.innerHeight;
-      }
-
-      function spawnConfetti(count) {
-        const colors = ["#ffd56b", "#ff5c5c", "#fff7e4", "#ff9f1c", "#52d681"];
-        for (let i = 0; i < count; i++) {
-          particles.push({
-            x: Math.random() * el.fxCanvas.width,
-            y: -20 - Math.random() * 120,
-            w: 6 + Math.random() * 7,
-            h: 4 + Math.random() * 5,
-            vx: (Math.random() - 0.5) * 3,
-            vy: 2.2 + Math.random() * 4.5,
-            rot: Math.random() * Math.PI * 2,
-            vr: (Math.random() - 0.5) * 0.2,
-            color: colors[i % colors.length]
-          });
-        }
-        if (!rafId) tickFx();
-      }
-
-      function tickFx() {
-        ctxFx.clearRect(0, 0, el.fxCanvas.width, el.fxCanvas.height);
-        particles = particles.filter((p) => p.y < el.fxCanvas.height + 30);
-        for (const p of particles) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vr;
-          ctxFx.save();
-          ctxFx.translate(p.x, p.y);
-          ctxFx.rotate(p.rot);
-          ctxFx.fillStyle = p.color;
-          ctxFx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          ctxFx.restore();
-        }
-        if (particles.length > 0) {
-          rafId = requestAnimationFrame(tickFx);
-        } else {
-          rafId = null;
-        }
-      }
-
-      // イベント登録
-      el.mainBtn.addEventListener("click", () => {
-        ensureAudio();
-        spinCurrentStep();
-      });
-
-      el.resetBtn.addEventListener("click", resetGame);
-
-      el.soundToggle.addEventListener("click", () => {
-        soundEnabled = !soundEnabled;
-        el.soundToggle.textContent = soundEnabled ? "🔊 音あり" : "🔇 消音";
-        if (soundEnabled) ensureAudio();
-      });
-
-      el.copyBtn.addEventListener("click", async () => {
-        const text = shareMessage || `【お年玉ドリーム 2027】${formatAmount(currentAmount)}円`;
+      // 確実なコピー処理（execCommandフォールバック付き）
+      async function copyResultText() {
+        const text = getShareText();
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             await navigator.clipboard.writeText(text);
-            showToast("結果をコピーしました！");
+            showToast('コピーしました！');
             return;
           }
-        } catch {
-          // fallback below
-        }
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
+        } catch {}
+
         try {
-          document.execCommand("copy");
-          showToast("結果をコピーしました！");
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(ok ? 'コピーしました！' : 'コピーに失敗しました');
         } catch {
-          showToast("コピーできませんでした");
+          showToast('コピーに失敗しました');
         }
-        document.body.removeChild(ta);
+      }
+
+      // ==========================================
+      // 6. イベントバインド
+      // ==========================================
+      el.startBtn.addEventListener('click', startGame);
+      el.nextBtn.addEventListener('click', challengeNextPlace);
+      el.retryBtn.addEventListener('click', startGame);
+
+      el.muteBtn.addEventListener('click', () => {
+        el.muteBtn.textContent = sound.toggle() ? '🔇' : '🔊';
       });
 
-      window.addEventListener("resize", resizeFx);
-      resizeFx();
-      updateBestUI();
-      resetGame();
+      el.copyBtn.addEventListener('click', copyResultText);
+
+      // 初期表示
+      renderBest();
     })();
   </script>
 </body>
